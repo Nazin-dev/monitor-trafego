@@ -1,5 +1,3 @@
-# captura.py · captura o tráfego do laboratório no loopback e salva o pcap
-# Uso: python captura.py [segundos]
 import sys
 from datetime import datetime
 
@@ -7,9 +5,8 @@ from scapy.all import IP, TCP, UDP, sniff, wrpcap
 
 from config import ARQUIVO, DURACAO, HOST, PORTA_HTTP, PORTA_TCP, PORTA_UDP
 
-# Nome da interface de loopback em cada sistema
 if sys.platform == "win32":
-    INTERFACE = r"\Device\NPF_Loopback"  # adaptador de loopback do Npcap
+    INTERFACE = r"\Device\NPF_Loopback"
 elif sys.platform == "darwin":
     INTERFACE = "lo0"
 else:
@@ -17,7 +14,6 @@ else:
 
 
 def do_laboratorio(p):
-    # Outros programas também usam o loopback: o tráfego deles fica fora do arquivo
     if IP not in p or p[IP].src != HOST or p[IP].dst != HOST:
         return False
     if TCP in p:
