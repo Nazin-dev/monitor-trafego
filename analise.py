@@ -2,7 +2,8 @@ import re
 import sys
 from datetime import datetime
 
-from scapy.all import ICMP, IP, TCP, UDP, IPv6, Scapy_Exception, rdpcap
+from scapy.all import DNS, ICMP, IP, TCP, UDP, IPv6, Scapy_Exception, rdpcap
+from scapy.layers.dns import dnstypes
 
 from config import ARQUIVO, INTERVALO_VOLUME
 
@@ -104,6 +105,40 @@ def marcar_status(blocos):
                 r["status"] = int(achado.group(1))
 
 
+def texto_dns(valor):
+    if isinstance(valor, list):
+        return " ".join(texto_dns(v) for v in valor)
+    return valor.decode(errors="replace").rstrip(".") if isinstance(valor, bytes) else str(valor)
+
+
+def tipo_dns(numero):
+    return dnstypes.get(numero, str(numero))
+
+
+def extrair_dns(pacotes, registros):
+    encontrados = []
+    for p, r in zip(pacotes, registros):
+        if DNS not in p:
+            continue
+        dns = p[DNS]
+        respostas = [{"nome": texto_dns(x.rrname), "registro": tipo_dns(x.type),
+                      "valor": texto_dns(getattr(x, "rdata", ""))} for x in dns.an or []]
+        for pergunta in dns.qd or []:
+            encontrados.append({
+                "horario": r["horario"],
+                "origem": r["origem"],
+                "destino": r["destino"],
+                "tipo": "resposta" if dns.qr else "consulta",
+                "nome": texto_dns(pergunta.qname),
+                "registro": tipo_dns(pergunta.qtype),
+                "respostas": respostas,
+            })
+    return {
+        "mensagem": "" if encontrados else "Nenhuma consulta DNS observada",
+        "registros": encontrados,
+    }
+
+
 def resumir(registros):
     tempos = [r["t"] for r in registros]
     inicio, fim = (min(tempos), max(tempos)) if tempos else (None, None)
@@ -142,6 +177,7 @@ def analisar(caminho=ARQUIVO):
     return {
         "resumo": resumir(registros),
         "pacotes": registros,
+        "dns": extrair_dns(pacotes, registros),
     }
 
 
@@ -160,6 +196,7 @@ def main():
     for v in r["volume"]:
         print(f"  a partir de {v['inicio_s']:>3} s: {v['pacotes']} pacotes")
     print("Status HTTP:", [p["status"] for p in dados["pacotes"] if p["status"]])
+    print("DNS:", dados["dns"]["mensagem"] or f"{len(dados['dns']['registros'])} registros")
 
 
 if __name__ == "__main__":
