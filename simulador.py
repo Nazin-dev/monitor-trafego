@@ -1,4 +1,3 @@
-# simulador.py · gera o tráfego de teste (somente dados fictícios)
 import socket
 import time
 from datetime import datetime
@@ -31,7 +30,6 @@ def pedir_http(metodo, caminho, corpo=None):
 def comunicacao_normal():
     enviar_tcp("ola servidor")
     enviar_udp("ola via udp")
-    # Um pedido para cada classe de status mostrada no dashboard
     for caminho in ("/", "/antigo", "/nao-existe", "/erro"):
         pedir_http("GET", caminho)
 
@@ -41,7 +39,7 @@ def marcador():
 
 
 def rajada_udp():
-    for i in range(12):  # 12 mensagens em cerca de 2,4 s
+    for i in range(12):
         enviar_udp(f"rajada {i + 1}")
         time.sleep(0.2)
     print("  UDP: 12 mensagens enviadas")

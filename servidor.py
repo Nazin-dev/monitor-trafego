@@ -1,4 +1,3 @@
-# servidor.py · servidor de laboratório: recebe TCP, UDP e HTTP em 127.0.0.1
 import os
 import socket
 import threading
@@ -6,12 +5,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from config import HOST, PORTA_HTTP, PORTA_TCP, PORTA_UDP
 
-# Rotas de teste e o código que cada uma devolve (as demais: 404)
 ROTAS = {"/": 200, "/antigo": 302, "/admin": 403, "/erro": 500}
 
 
 def atender_tcp(conexao, cliente):
-    # TCP é um fluxo de bytes: o \n marca o fim de cada mensagem
     with conexao, conexao.makefile("r", encoding="utf-8", errors="replace") as entrada:
         for linha in entrada:
             print("TCP", cliente, "->", linha.strip())
@@ -25,7 +22,6 @@ def servidor_tcp(servidor):
 
 
 def servidor_udp(servidor):
-    # UDP: cada recvfrom() devolve uma mensagem inteira
     while True:
         dados, cliente = servidor.recvfrom(1024)
         print("UDP", cliente, "->", dados.decode("utf-8", errors="replace"))
@@ -46,7 +42,6 @@ class PaginaHTTP(BaseHTTPRequestHandler):
         self.responder(ROTAS.get(self.path, 404))
 
     def do_POST(self):
-        # O corpo é lido, mas não é mostrado: ele pode conter senha
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
         self.responder(200 if self.path == "/login" else 404)
 
