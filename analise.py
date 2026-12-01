@@ -1,11 +1,14 @@
+import base64
+import binascii
 import re
 import sys
 from datetime import datetime
+from urllib.parse import unquote_plus
 
 from scapy.all import DNS, ICMP, IP, TCP, UDP, IPv6, Scapy_Exception, rdpcap
 from scapy.layers.dns import dnstypes
 
-from config import ARQUIVO, INTERVALO_VOLUME
+from config import ARQUIVO, CAMPOS_SENHA, INTERVALO_VOLUME, MARCADOR
 
 
 def hora(t):
@@ -139,6 +142,47 @@ def extrair_dns(pacotes, registros):
     }
 
 
+PADRAO_SENHA = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, CAMPOS_SENHA)) + r")=([^&\s\"'<>;]+)", re.I)
+PADRAO_BASIC = re.compile(r"Authorization:[ \t]*Basic[ \t]+([^\s]+)", re.I)
+
+
+def mascarar(valor):
+    return valor[:2] + "****" + valor[-2:] if len(valor) >= 8 else "****"
+
+
+def mascarar_basic(codificado):
+    try:
+        texto = base64.b64decode(codificado, validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError):
+        return "****"
+    return mascarar(texto.partition(":")[2])
+
+
+def ocorrencia(r, **extras):
+    campos = ("t", "horario", "origem", "porta_origem", "destino", "porta_destino", "protocolo")
+    return {**{c: r[c] for c in campos}, **extras}
+
+
+def achar_credenciais(blocos):
+    achadas = []
+    for texto, partes in blocos:
+        for m in PADRAO_SENHA.finditer(texto):
+            achadas.append(ocorrencia(registro_em(partes, m.start()), campo=m[1].lower() + "=",
+                                      valor=mascarar(unquote_plus(m[2]))))
+        for m in PADRAO_BASIC.finditer(texto):
+            achadas.append(ocorrencia(registro_em(partes, m.start()), campo="Authorization: Basic",
+                                      valor=mascarar_basic(m[1])))
+    return sorted(achadas, key=lambda c: c["t"])
+
+
+def achar_marcadores(blocos):
+    achados = []
+    for texto, partes in blocos:
+        for m in re.finditer(re.escape(MARCADOR), texto):
+            achados.append(ocorrencia(registro_em(partes, m.start()), marcador=MARCADOR))
+    return sorted(achados, key=lambda m: m["t"])
+
+
 def resumir(registros):
     tempos = [r["t"] for r in registros]
     inicio, fim = (min(tempos), max(tempos)) if tempos else (None, None)
@@ -174,10 +218,15 @@ def analisar(caminho=ARQUIVO):
         blocos += juntar_tcp(fluxo)
     marcar_status(blocos)
 
+    blocos_udp = [(payload(p).decode("latin-1"), [(0, r)])
+                  for p, r in zip(pacotes, registros) if UDP in p]
+
     return {
         "resumo": resumir(registros),
         "pacotes": registros,
         "dns": extrair_dns(pacotes, registros),
+        "credenciais": achar_credenciais(blocos),
+        "marcadores": achar_marcadores(blocos + blocos_udp),
     }
 
 
@@ -197,6 +246,11 @@ def main():
         print(f"  a partir de {v['inicio_s']:>3} s: {v['pacotes']} pacotes")
     print("Status HTTP:", [p["status"] for p in dados["pacotes"] if p["status"]])
     print("DNS:", dados["dns"]["mensagem"] or f"{len(dados['dns']['registros'])} registros")
+
+    for m in dados["marcadores"]:
+        print(f"Marcador: {m['horario']} {m['origem']} -> {m['destino']}:{m['porta_destino']} {m['marcador']}")
+    for c in dados["credenciais"]:
+        print(f"Credencial: {c['horario']} {c['origem']} -> {c['destino']}:{c['porta_destino']} {c['campo']} {c['valor']}")
 
 
 if __name__ == "__main__":
