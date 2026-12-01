@@ -38,13 +38,6 @@ No Linux e no macOS a captura exige administrador: `sudo .venv/bin/python captur
 
 Se aparecer erro de interface, confira o Npcap. Se aparecer erro de permissão, abra o terminal como administrador.
 
-## Testes
-
-```powershell
-pip install pytest
-python -m pytest
-```
-
 ## Dados da análise
 
 `analise.analisar(caminho)` devolve um dicionário, usado pelas regras e pela API:
