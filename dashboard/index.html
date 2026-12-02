@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor de Tráfego com Alertas</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <div>
+        <h1>Monitor de Tráfego com Alertas</h1>
+        <p class="subtitulo">Redes de Computadores II · IFPI Campus São Raimundo Nonato</p>
+      </div>
+      <div class="topo-acoes">
+        <nav class="navegacao" aria-label="Seções do dashboard">
+          <a href="#visao-geral">Visão geral</a>
+          <a href="#comunicacoes">Comunicações</a>
+          <a href="#dns">DNS</a>
+          <a href="#alertas">Alertas</a>
+        </nav>
+        <button id="btn-atualizar" class="btn-atualizar" type="button">Atualizar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="mensagem-erro" class="banner-erro oculto" role="alert"></div>
+
+    <section id="visao-geral" class="secao">
+      <div class="secao-cabecalho">
+        <h2>1. Visão geral</h2>
+        <span id="periodo-captura" class="meta-texto">Carregando...</span>
+      </div>
+
+      <div class="grade-cards">
+        <article class="card">
+          <span class="card-rotulo">Total de pacotes</span>
+          <strong id="total-pacotes" class="card-valor">—</strong>
+        </article>
+        <article class="card">
+          <span class="card-rotulo">Duração</span>
+          <strong id="duracao-captura" class="card-valor">—</strong>
+        </article>
+        <article class="card">
+          <span class="card-rotulo">Pacotes TCP</span>
+          <strong id="total-tcp" class="card-valor">—</strong>
+        </article>
+        <article class="card">
+          <span class="card-rotulo">Pacotes UDP</span>
+          <strong id="total-udp" class="card-valor">—</strong>
+        </article>
+        <article class="card card-alerta">
+          <span class="card-rotulo">Alertas gerados</span>
+          <strong id="total-alertas" class="card-valor">—</strong>
+        </article>
+      </div>
+
+      <div class="painel-volume">
+        <h3>Volume de pacotes por intervalo</h3>
+        <div id="grafico-volume" class="grafico-volume"></div>
+      </div>
+    </section>
+
+    <section id="comunicacoes" class="secao">
+      <div class="secao-cabecalho">
+        <h2>2. Comunicações</h2>
+        <span id="contador-pacotes" class="meta-texto"></span>
+      </div>
+
+      <div class="filtros">
+        <label>
+          Protocolo
+          <select id="filtro-protocolo">
+            <option value="">Todos</option>
+            <option value="TCP">TCP</option>
+            <option value="UDP">UDP</option>
+            <option value="ICMP">ICMP</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+        <label>
+          Flag TCP
+          <select id="filtro-flag">
+            <option value="">Todas</option>
+            <option value="S">S (SYN)</option>
+            <option value="SA">SA (SYN + ACK)</option>
+            <option value="A">A (ACK)</option>
+            <option value="PA">PA (PSH + ACK)</option>
+            <option value="FA">FA (FIN + ACK)</option>
+            <option value="R">R (RST)</option>
+          </select>
+        </label>
+        <label class="filtro-check">
+          <input type="checkbox" id="filtro-http" />
+          Somente respostas HTTP
+        </label>
+      </div>
+
+      <div class="tabela-wrapper">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Horário</th>
+              <th>Origem</th>
+              <th>Destino</th>
+              <th>Protocolo</th>
+              <th>Portas</th>
+              <th>Flag TCP e significado</th>
+              <th>Status HTTP e significado</th>
+              <th>Tamanho</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-pacotes">
+            <tr>
+              <td colspan="8" class="vazio">Carregando pacotes...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="dns" class="secao">
+      <div class="secao-cabecalho">
+        <h2>3. DNS</h2>
+        <span id="contador-dns" class="meta-texto"></span>
+      </div>
+      <div id="conteudo-dns">
+        <p class="estado-vazio">Carregando consultas DNS...</p>
+      </div>
+    </section>
+
+    <section id="alertas" class="secao">
+      <div class="secao-cabecalho">
+        <h2>4. Alertas</h2>
+        <span id="contador-alertas" class="meta-texto"></span>
+      </div>
+      <div id="lista-alertas" class="lista-alertas">
+        <p class="estado-vazio">Carregando alertas...</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Fluxo do projeto: gerar → capturar → analisar → alertar → apresentar</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
